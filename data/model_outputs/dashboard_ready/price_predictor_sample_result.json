@@ -1,0 +1,17 @@
+{
+  "transaction_id": "102-44430-2026",
+  "date": "2026-05-14",
+  "area": "JUMEIRAH VILLAGE CIRCLE",
+  "property_type": "Unit",
+  "property_sub_type": "Flat",
+  "actual_area_sqft": 359.08370399999995,
+  "bedrooms_numeric": 0.0,
+  "transaction_year": 2026,
+  "transaction_month": 5,
+  "actual_price_per_sqft": 1642.9595479498564,
+  "predicted_price_per_sqft": 1780.5028459224459,
+  "residual": -137.54329797258947,
+  "absolute_error": 137.54329797258947,
+  "absolute_percentage_error": 8.371678909819838,
+  "error_band": "0-10%"
+}

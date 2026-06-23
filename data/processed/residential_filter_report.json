@@ -1,0 +1,25 @@
+{
+  "total_cleaned_rows": 59579,
+  "residential_model_ready_rows": 55975,
+  "excluded_rows": 3604,
+  "included_property_sub_types": {
+    "Flat": 55175,
+    "Hotel Apartment": 800
+  },
+  "excluded_property_sub_types": {
+    "Flat": 169,
+    "Hotel Rooms": 483,
+    "Office": 2237,
+    "Shop": 699,
+    "Show Rooms": 7,
+    "Stacked Townhouses": 3,
+    "Warehouse": 5,
+    "Workshop": 1
+  },
+  "included_usage_types": {
+    "Residential": 55975
+  },
+  "excluded_usage_types": {
+    "Residential": 3604
+  }
+}

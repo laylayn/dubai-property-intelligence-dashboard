@@ -1,0 +1,86 @@
+{
+  "previous_metrics": {
+    "MAE": 222.71576731059852,
+    "RMSE": 374.9658759677658,
+    "MAPE": 14.669532664433794,
+    "R2": 0.8270447304832285,
+    "train_rows": 44780,
+    "test_rows": 11195,
+    "target": "price_per_sqft",
+    "model_name": "LightGBMRegressor",
+    "model_version": "v1_residential_price_per_sqft",
+    "training_date": "2026-06-23T11:03:27.817289+00:00",
+    "feature_list": [
+      "area",
+      "property_type",
+      "property_sub_type",
+      "registration_type",
+      "freehold_status",
+      "nearest_metro",
+      "nearest_mall",
+      "nearest_landmark",
+      "actual_area_sqft",
+      "bedrooms_numeric",
+      "transaction_year",
+      "transaction_month"
+    ]
+  },
+  "new_metrics": {
+    "MAE": 216.55178577253227,
+    "RMSE": 420.35228677150155,
+    "MAPE": 13.94452945557831,
+    "R2": 0.7826412465833399,
+    "train_rows": 43886,
+    "test_rows": 11195,
+    "target": "price_per_sqft",
+    "model_name": "LightGBMRegressor",
+    "model_version": "v2_residential_outlier_filtered_tuned_medians",
+    "training_date": "2026-06-23T11:16:54.032427+00:00",
+    "feature_list": [
+      "area",
+      "property_type",
+      "property_sub_type",
+      "registration_type",
+      "freehold_status",
+      "nearest_metro",
+      "nearest_mall",
+      "nearest_landmark",
+      "actual_area_sqft",
+      "bedrooms_numeric",
+      "transaction_year",
+      "transaction_month"
+    ],
+    "engineered_feature_list": [
+      "area_median_price_per_sqft",
+      "property_sub_type_median_price_per_sqft",
+      "area_subtype_median_price_per_sqft",
+      "area_transaction_count"
+    ]
+  },
+  "metric_differences": {
+    "MAE": {
+      "previous": 222.71576731059852,
+      "new": 216.55178577253227,
+      "difference_new_minus_previous": -6.163981538066253,
+      "improved": true
+    },
+    "RMSE": {
+      "previous": 374.9658759677658,
+      "new": 420.35228677150155,
+      "difference_new_minus_previous": 45.38641080373577,
+      "improved": false
+    },
+    "MAPE": {
+      "previous": 14.669532664433794,
+      "new": 13.94452945557831,
+      "difference_new_minus_previous": -0.7250032088554832,
+      "improved": true
+    },
+    "R2": {
+      "previous": 0.8270447304832285,
+      "new": 0.7826412465833399,
+      "difference_new_minus_previous": -0.044403483899888574,
+      "improved": false
+    }
+  }
+}

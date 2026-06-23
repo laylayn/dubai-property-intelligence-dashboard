@@ -1,0 +1,28 @@
+{
+  "rows_before_filtering": 44780,
+  "rows_after_filtering": 43886,
+  "rows_removed": 894,
+  "global_thresholds": {
+    "low": 619.3541993763104,
+    "high": 4804.8619871865485
+  },
+  "min_subtype_rows_for_subtype_thresholds": 100,
+  "subtype_level_thresholds": {
+    "Flat": {
+      "row_count": 44140,
+      "low": 619.3541993763104,
+      "high": 4744.157852547523,
+      "source": "property_sub_type"
+    },
+    "Hotel Apartment": {
+      "row_count": 640,
+      "low": 699.9979076429469,
+      "high": 6705.94988405266,
+      "source": "property_sub_type"
+    }
+  },
+  "removed_rows_by_property_sub_type": {
+    "Flat": 880,
+    "Hotel Apartment": 14
+  }
+}

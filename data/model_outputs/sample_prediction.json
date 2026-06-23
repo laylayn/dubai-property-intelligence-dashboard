@@ -1,0 +1,18 @@
+{
+  "sample_input": {
+    "area": "Dubai Marina",
+    "property_type": "Unit",
+    "property_sub_type": "Flat",
+    "registration_type": "Sell - Pre registration",
+    "freehold_status": "Free Hold",
+    "actual_area_sqft": 850.0,
+    "bedrooms_numeric": 1.0,
+    "transaction_year": 2026,
+    "transaction_month": 6,
+    "nearest_metro": "DMCC Metro Station",
+    "nearest_mall": "Dubai Marina Mall",
+    "nearest_landmark": "Dubai Marina"
+  },
+  "predicted_price_per_sqft": 1540.9420050952012,
+  "model_path": "/Users/layan.h/dubai-property-dashboard/models/lightgbm_price_model.pkl"
+}

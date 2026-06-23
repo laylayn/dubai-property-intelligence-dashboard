@@ -1,0 +1,52 @@
+[
+  {
+    "rank": 1,
+    "feature": "numeric__actual_area_sqft",
+    "importance": 5240
+  },
+  {
+    "rank": 2,
+    "feature": "numeric__transaction_month",
+    "importance": 1118
+  },
+  {
+    "rank": 3,
+    "feature": "numeric__bedrooms_numeric",
+    "importance": 704
+  },
+  {
+    "rank": 4,
+    "feature": "numeric__area_subtype_median_price_per_sqft",
+    "importance": 399
+  },
+  {
+    "rank": 5,
+    "feature": "numeric__area_transaction_count",
+    "importance": 361
+  },
+  {
+    "rank": 6,
+    "feature": "numeric__area_median_price_per_sqft",
+    "importance": 325
+  },
+  {
+    "rank": 7,
+    "feature": "categorical__registration_type_Sell - Pre registration",
+    "importance": 324
+  },
+  {
+    "rank": 8,
+    "feature": "categorical__registration_type_Sale",
+    "importance": 316
+  },
+  {
+    "rank": 9,
+    "feature": "categorical__nearest_landmark_Burj Al Arab",
+    "importance": 84
+  },
+  {
+    "rank": 10,
+    "feature": "categorical__registration_type_Delayed Sell",
+    "importance": 81
+  }
+]

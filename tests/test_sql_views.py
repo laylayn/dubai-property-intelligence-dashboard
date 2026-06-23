@@ -3,6 +3,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SQL_DIR = PROJECT_ROOT / "sql"
+CHECK_DATABASE_SCRIPT = PROJECT_ROOT / "src" / "db" / "check_database.py"
 
 
 def read_sql(filename: str) -> str:
@@ -96,3 +97,11 @@ def test_outlier_view_contains_iqr_logic_and_reasons():
     assert "much higher than similar properties" in sql
     assert "much lower than similar properties" in sql
 
+
+def test_check_database_prioritizes_flagged_outlier_sample():
+    script = CHECK_DATABASE_SCRIPT.read_text(encoding="utf-8").lower()
+
+    assert "where outlier_status != 'normal'" in script
+    assert "order by abs(deviation_from_median_pct) desc" in script
+    assert "outlier_properties_flagged_sample.csv" in script
+    assert "outlier_status_counts.csv" in script

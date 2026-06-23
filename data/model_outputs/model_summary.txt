@@ -1,0 +1,63 @@
+LightGBM Price Prediction Model Summary
+====================================================
+Model: LightGBMRegressor
+Version: v2_residential_outlier_filtered_tuned_medians
+Target: price_per_sqft
+Training date: 2026-06-23T11:16:54.032427+00:00
+
+Model v2 improvements:
+- Removed extreme price_per_sqft outliers from training only.
+- Added median price features fitted inside the sklearn pipeline.
+- Tuned LightGBM hyperparameters with 3-fold cross-validation.
+
+Training outlier filter:
+- Rows before filtering: 44780
+- Rows after filtering: 43886
+- Rows removed: 894
+
+Train/test split:
+- Train rows after filtering: 43886
+- Test rows unchanged: 11195
+- Split: 80% train, 20% test
+- random_state: 42
+
+Metrics:
+- MAE: 216.5518
+- RMSE: 420.3523
+- MAPE: 13.9445%
+- R2: 0.7826
+
+Best hyperparameters:
+{
+  "subsample": 0.95,
+  "reg_lambda": 2.0,
+  "reg_alpha": 0.5,
+  "num_leaves": 15,
+  "n_estimators": 900,
+  "min_child_samples": 10,
+  "max_depth": 8,
+  "learning_rate": 0.1,
+  "colsample_bytree": 0.95
+}
+CV best MAE: 188.8986
+
+Metric comparison:
+- MAE: previous=222.71576731059852, new=216.55178577253227, difference=-6.163981538066253, improved=True
+- RMSE: previous=374.9658759677658, new=420.35228677150155, difference=45.38641080373577, improved=False
+- MAPE: previous=14.669532664433794, new=13.94452945557831, difference=-0.7250032088554832, improved=True
+- R2: previous=0.8270447304832285, new=0.7826412465833399, difference=-0.044403483899888574, improved=False
+
+Saved outputs:
+- Model: /Users/layan.h/dubai-property-dashboard/models/lightgbm_price_model.pkl
+- Predictions: /Users/layan.h/dubai-property-dashboard/data/model_outputs/model_predictions.csv
+- Metrics: /Users/layan.h/dubai-property-dashboard/data/model_outputs/model_metrics.json
+- Metric comparison: /Users/layan.h/dubai-property-dashboard/data/model_outputs/model_metrics_comparison.json
+- Feature importance: /Users/layan.h/dubai-property-dashboard/data/model_outputs/feature_importance.csv
+- Removed training outliers: /Users/layan.h/dubai-property-dashboard/data/model_outputs/removed_training_outliers.csv
+- Median feature metadata: /Users/layan.h/dubai-property-dashboard/data/model_outputs/median_feature_metadata.json
+- Best hyperparameters: /Users/layan.h/dubai-property-dashboard/data/model_outputs/best_hyperparameters.json
+- Error by area: /Users/layan.h/dubai-property-dashboard/data/model_outputs/error_by_area.csv
+- Error by property subtype: /Users/layan.h/dubai-property-dashboard/data/model_outputs/error_by_property_sub_type.csv
+- Worst predictions: /Users/layan.h/dubai-property-dashboard/data/model_outputs/worst_predictions.csv
+- Plots: /Users/layan.h/dubai-property-dashboard/data/model_outputs/model_performance_plots
+- Dashboard JSON: /Users/layan.h/dubai-property-dashboard/data/model_outputs/dashboard_ready

@@ -12,6 +12,7 @@ from src.data.clean_transactions import (  # noqa: E402
     BUSINESS_OUTPUT_COLUMNS,
     SQM_TO_SQFT,
     create_derived_features,
+    filter_residential_model_ready_data,
     parse_bedrooms_numeric,
     standardize_columns,
 )
@@ -99,3 +100,93 @@ def test_required_output_columns():
         "data_quality_flag",
     }
 
+
+def make_cleaned_row(transaction_id, property_sub_type, **overrides):
+    row = {
+        "transaction_id": transaction_id,
+        "date": pd.Timestamp("2026-06-23"),
+        "area": "Dubai Marina",
+        "property_type": "Unit",
+        "property_sub_type": property_sub_type,
+        "registration_type": "Sell",
+        "freehold_status": "Free Hold",
+        "usage_type": "Residential",
+        "rooms": "1 B/R",
+        "bedrooms_numeric": 1,
+        "parking": "1",
+        "nearest_metro": "Metro",
+        "nearest_mall": "Mall",
+        "nearest_landmark": "Landmark",
+        "project": "Project",
+        "master_project": "Master",
+        "transaction_value_aed": 1_000_000.0,
+        "actual_area_sqm": 100.0,
+        "actual_area_sqft": 1076.39,
+        "procedure_area_sqft": 1076.39,
+        "price_per_sqft": 929.03,
+        "transaction_year": 2026,
+        "transaction_month": 6,
+        "transaction_month_name": "June",
+        "data_quality_flag": "ok",
+    }
+    row.update(overrides)
+    return row
+
+
+def test_residential_model_ready_filter_includes_residential_subtypes():
+    included_subtypes = [
+        "Flat",
+        "Apartment",
+        "Hotel Apartment",
+        "Villa",
+        "Residential Villa",
+        "Attached Villas",
+        "Townhouse",
+        "Town House",
+    ]
+    df = pd.DataFrame(
+        [
+            make_cleaned_row(f"TX-{index}", subtype)
+            for index, subtype in enumerate(included_subtypes)
+        ]
+    )
+
+    model_ready, excluded = filter_residential_model_ready_data(df)
+
+    assert set(model_ready["property_sub_type"]) == set(included_subtypes)
+    assert excluded.empty
+
+
+def test_residential_model_ready_filter_excludes_commercial_subtypes():
+    excluded_subtypes = ["Office", "Shop", "Hotel Rooms", "Warehouse", "Land", "Building"]
+    df = pd.DataFrame(
+        [
+            make_cleaned_row(f"TX-{index}", subtype)
+            for index, subtype in enumerate(excluded_subtypes)
+        ]
+    )
+
+    model_ready, excluded = filter_residential_model_ready_data(df)
+
+    assert model_ready.empty
+    assert set(excluded["property_sub_type"]) == set(excluded_subtypes)
+
+
+def test_residential_model_ready_filter_excludes_invalid_model_values():
+    df = pd.DataFrame(
+        [
+            make_cleaned_row("VALID", "Flat"),
+            make_cleaned_row("BAD-PRICE", "Flat", price_per_sqft=np.nan),
+            make_cleaned_row("BAD-AREA", "Flat", actual_area_sqft=0),
+            make_cleaned_row("BAD-VALUE", "Flat", transaction_value_aed=0),
+            make_cleaned_row("BAD-FLAG", "Flat", data_quality_flag="review_high_price_per_sqft"),
+            make_cleaned_row("BAD-USAGE", "Flat", usage_type="Commercial"),
+            make_cleaned_row("BAD-TYPE", "Flat", property_type="Building"),
+            make_cleaned_row("BAD-SUBTYPE", np.nan),
+        ]
+    )
+
+    model_ready, excluded = filter_residential_model_ready_data(df)
+
+    assert list(model_ready["transaction_id"]) == ["VALID"]
+    assert len(excluded) == 7

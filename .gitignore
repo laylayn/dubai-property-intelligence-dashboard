@@ -8,6 +8,8 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.cache/
+.matplotlib_cache/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -25,4 +27,3 @@ models/*.joblib
 
 # Generated dashboard binary
 dashboard/*.pbix
-

@@ -30,6 +30,8 @@ SAMPLE_FILES = {
     "property_type_view": "property_type_sample.csv",
     "outlier_properties_view": "outlier_properties_sample.csv",
 }
+OUTLIER_FLAGGED_SAMPLE_FILE = "outlier_properties_flagged_sample.csv"
+OUTLIER_STATUS_COUNTS_FILE = "outlier_status_counts.csv"
 
 
 def get_database_url() -> str:
@@ -155,9 +157,84 @@ def main() -> int:
                 output_path = SAMPLE_DIR / file_name
                 sample.to_csv(output_path, index=False)
 
+                if view_name == "outlier_properties_view":
+                    print(f"\nSaved general outlier sample: {output_path}")
+                    continue
+
                 print(f"\n{view_name} first rows")
                 print(sample.to_string(index=False))
                 print(f"Saved sample: {output_path}")
+
+            outlier_status_counts = pd.read_sql(
+                text(
+                    """
+                    SELECT
+                        outlier_status,
+                        COUNT(*) AS row_count
+                    FROM outlier_properties_view
+                    GROUP BY outlier_status
+                    ORDER BY outlier_status;
+                    """
+                ),
+                connection,
+            )
+            status_counts_path = SAMPLE_DIR / OUTLIER_STATUS_COUNTS_FILE
+            outlier_status_counts.to_csv(status_counts_path, index=False)
+
+            counts_by_status = dict(
+                zip(
+                    outlier_status_counts["outlier_status"],
+                    outlier_status_counts["row_count"],
+                )
+            )
+            high_count = int(counts_by_status.get("high_outlier", 0))
+            low_count = int(counts_by_status.get("low_outlier", 0))
+            normal_count = int(counts_by_status.get("normal", 0))
+
+            print("\nOutlier status counts")
+            print("-" * 60)
+            print(f"high_outlier: {high_count}")
+            print(f"low_outlier: {low_count}")
+            print(f"normal: {normal_count}")
+            print(f"Saved outlier status counts: {status_counts_path}")
+
+            flagged_outliers = pd.read_sql(
+                text(
+                    """
+                    SELECT *
+                    FROM outlier_properties_view
+                    WHERE outlier_status != 'normal'
+                    ORDER BY ABS(deviation_from_median_pct) DESC
+                    LIMIT 10;
+                    """
+                ),
+                connection,
+            )
+
+            if flagged_outliers.empty:
+                print(
+                    "\nNo flagged outliers found. Exporting normal rows as a fallback "
+                    "sample so the file is still created."
+                )
+                flagged_outliers = pd.read_sql(
+                    text(
+                        """
+                        SELECT *
+                        FROM outlier_properties_view
+                        WHERE outlier_status = 'normal'
+                        LIMIT 10;
+                        """
+                    ),
+                    connection,
+                )
+
+            flagged_sample_path = SAMPLE_DIR / OUTLIER_FLAGGED_SAMPLE_FILE
+            flagged_outliers.to_csv(flagged_sample_path, index=False)
+
+            print("\nFlagged outlier sample first rows")
+            print("-" * 60)
+            print(flagged_outliers.to_string(index=False))
+            print(f"Saved flagged outlier sample: {flagged_sample_path}")
 
         return 0 if all(passed for _, passed in checks) else 1
     except Exception as exc:

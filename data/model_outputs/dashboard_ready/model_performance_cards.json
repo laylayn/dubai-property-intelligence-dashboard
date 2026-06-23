@@ -1,0 +1,31 @@
+{
+  "model_name": "LightGBMRegressor",
+  "model_version": "v2_residential_outlier_filtered_tuned_medians",
+  "target": "price_per_sqft",
+  "cards": [
+    {
+      "label": "MAE",
+      "value": 216.55178577253227
+    },
+    {
+      "label": "RMSE",
+      "value": 420.35228677150155
+    },
+    {
+      "label": "MAPE",
+      "value": 13.94452945557831
+    },
+    {
+      "label": "R2",
+      "value": 0.7826412465833399
+    },
+    {
+      "label": "Train Rows",
+      "value": 43886
+    },
+    {
+      "label": "Test Rows",
+      "value": 11195
+    }
+  ]
+}

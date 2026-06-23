@@ -1,0 +1,26 @@
+{
+  "MAE": 222.71576731059852,
+  "RMSE": 374.9658759677658,
+  "MAPE": 14.669532664433794,
+  "R2": 0.8270447304832285,
+  "train_rows": 44780,
+  "test_rows": 11195,
+  "target": "price_per_sqft",
+  "model_name": "LightGBMRegressor",
+  "model_version": "v1_residential_price_per_sqft",
+  "training_date": "2026-06-23T11:03:27.817289+00:00",
+  "feature_list": [
+    "area",
+    "property_type",
+    "property_sub_type",
+    "registration_type",
+    "freehold_status",
+    "nearest_metro",
+    "nearest_mall",
+    "nearest_landmark",
+    "actual_area_sqft",
+    "bedrooms_numeric",
+    "transaction_year",
+    "transaction_month"
+  ]
+}

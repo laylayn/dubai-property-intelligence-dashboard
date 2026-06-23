@@ -45,9 +45,14 @@ python src/data/clean_transactions.py
 The script does not modify the raw CSV. It generates:
 
 - `data/processed/cleaned_transactions.csv`: full cleaned dataset for dashboard analysis, including quality flags.
-- `data/processed/model_ready_transactions.csv`: filtered dataset for first-pass model training.
+- `data/processed/model_ready_transactions.csv`: residential-only dataset for first-pass price prediction modeling.
+- `data/processed/excluded_non_residential_transactions.csv`: rows excluded from the residential model-ready dataset for review.
 - `data/processed/cleaning_report.json`: machine-readable cleaning metrics and validation details.
 - `data/processed/cleaning_summary.txt`: readable summary of row counts, removed records, quality flags, and numeric statistics.
+- `data/processed/residential_filter_report.json`: machine-readable report showing included and excluded rows for the residential ML filter.
+- `data/processed/residential_filter_summary.txt`: readable summary of the residential ML filter.
+
+The full cleaned dataset is kept for BI analysis because the dashboard should still show the wider market. The model-ready dataset is residential-only because the ML model is focused on residential property price prediction for a Bayut/dubizzle-style dashboard. Residential model rows keep `data_quality_flag = ok`, valid price and area values, and residential-style property sub-types such as flats, apartments, hotel apartments, villas, attached villas, and townhouses.
 
 ## Step 3: Load Cleaned Data Into PostgreSQL
 
@@ -120,6 +125,77 @@ Validate the database and export sample view data:
 ```
 
 The validation script prints PASS/FAIL checks and saves sample CSVs in `data/processed/sql_view_samples/`.
+
+## Step 5: LightGBM Price Prediction Model
+
+Train a residential price prediction model for the Bayut/dubizzle-style dashboard experience. The model predicts `price_per_sqft` using the residential-only model-ready dataset from Step 2:
+
+```text
+data/processed/model_ready_transactions.csv
+```
+
+The first model uses these features when available:
+
+- Categorical: `area`, `property_type`, `property_sub_type`, `registration_type`, `freehold_status`, `nearest_metro`, `nearest_mall`, `nearest_landmark`
+- Numeric: `actual_area_sqft`, `bedrooms_numeric`, `transaction_year`, `transaction_month`
+
+The training script uses an 80% train and 20% test split with `random_state=42`, a scikit-learn preprocessing pipeline, one-hot encoding for categorical features, median imputation for numeric features, and `LightGBMRegressor` for prediction.
+
+Run training:
+
+```bash
+.venv/bin/python src/models/train_lightgbm_price_model.py
+```
+
+Run one sample prediction:
+
+```bash
+.venv/bin/python src/models/predict_price_sample.py
+```
+
+Evaluation metrics:
+
+- MAE: average absolute price-per-square-foot error.
+- RMSE: root mean squared price-per-square-foot error.
+- MAPE: average absolute percentage error.
+- R2: explained variance score.
+
+Generated model outputs:
+
+- `models/lightgbm_price_model.pkl`: trained preprocessing and LightGBM pipeline.
+- `data/model_outputs/model_predictions.csv`: test-set predictions, residuals, and error bands.
+- `data/model_outputs/model_metrics.json`: model metrics and training metadata.
+- `data/model_outputs/feature_importance.csv`: feature importances after preprocessing.
+- `data/model_outputs/model_summary.txt`: readable model summary.
+- `data/model_outputs/model_performance_plots/predicted_vs_actual.png`: predicted vs actual plot.
+- `data/model_outputs/model_performance_plots/residual_distribution.png`: residual distribution plot.
+- `data/model_outputs/model_performance_plots/top_feature_importance.png`: top feature importance plot.
+- `data/model_outputs/dashboard_ready/model_performance_cards.json`: dashboard cards for the Model Performance page.
+- `data/model_outputs/dashboard_ready/price_predictor_sample_result.json`: sample result for the Price Predictor UI.
+- `data/model_outputs/dashboard_ready/feature_importance_top10.json`: top 10 features for dashboard charts.
+- `data/model_outputs/sample_prediction.json`: output from the sample prediction utility.
+
+### Model v2 Improvements
+
+The current training script improves the first LightGBM model in three practical ways:
+
+- Extreme `price_per_sqft` outliers are removed only from the model training fold. They remain in `data/processed/cleaned_transactions.csv`, BI views, and outlier analysis outputs.
+- Median price features are fitted on the training data only to avoid leakage, then applied to train, test, and sample prediction rows. These include area median price per sqft, property subtype median price per sqft, area-subtype median price per sqft, and area transaction count.
+- LightGBM hyperparameters are tuned with 3-fold cross-validation using negative MAE. If the training set is large, tuning uses a random sample of up to 30,000 rows, then the final model is trained on the full filtered training set.
+
+Additional v2 outputs:
+
+- `models/archive/`: archived previous model files.
+- `data/model_outputs/archive/`: archived previous metrics files.
+- `data/model_outputs/removed_training_outliers.csv`: rows removed from model training only.
+- `data/model_outputs/training_outlier_filter_report.json`: machine-readable outlier filter report.
+- `data/model_outputs/training_outlier_filter_summary.txt`: readable outlier filter summary.
+- `data/model_outputs/median_feature_metadata.json`: fitted median feature mappings.
+- `data/model_outputs/best_hyperparameters.json`: tuned LightGBM parameters and CV score.
+- `data/model_outputs/model_metrics_comparison.json`: previous metrics, new metrics, and improvement flags.
+- `data/model_outputs/error_by_area.csv`: test error grouped by area.
+- `data/model_outputs/error_by_property_sub_type.csv`: test error grouped by property subtype.
+- `data/model_outputs/worst_predictions.csv`: highest-error test predictions.
 
 ## PostgreSQL Troubleshooting
 

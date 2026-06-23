@@ -22,12 +22,29 @@ RAW_FILE = PROJECT_ROOT / "data" / "raw" / "transactions-2026-06-23.csv"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 CLEANED_FILE = PROCESSED_DIR / "cleaned_transactions.csv"
 MODEL_READY_FILE = PROCESSED_DIR / "model_ready_transactions.csv"
+EXCLUDED_NON_RESIDENTIAL_FILE = (
+    PROCESSED_DIR / "excluded_non_residential_transactions.csv"
+)
 REPORT_JSON_FILE = PROCESSED_DIR / "cleaning_report.json"
 REPORT_TEXT_FILE = PROCESSED_DIR / "cleaning_summary.txt"
+RESIDENTIAL_FILTER_REPORT_JSON_FILE = PROCESSED_DIR / "residential_filter_report.json"
+RESIDENTIAL_FILTER_REPORT_TEXT_FILE = PROCESSED_DIR / "residential_filter_summary.txt"
 
 SQM_TO_SQFT = 10.7639
 LOW_PRICE_PER_SQFT_THRESHOLD = 100
 HIGH_PRICE_PER_SQFT_THRESHOLD = 10_000
+RESIDENTIAL_USAGE_TYPE = "residential"
+RESIDENTIAL_PROPERTY_TYPE = "unit"
+RESIDENTIAL_PROPERTY_SUB_TYPES = {
+    "flat",
+    "apartment",
+    "hotel apartment",
+    "villa",
+    "residential villa",
+    "attached villas",
+    "townhouse",
+    "town house",
+}
 
 EXPECTED_RAW_COLUMNS = {
     "transaction_number",
@@ -317,15 +334,56 @@ def flag_data_quality_issues(df: pd.DataFrame) -> pd.DataFrame:
     return flagged[BUSINESS_OUTPUT_COLUMNS]
 
 
-def make_model_ready_dataset(cleaned_df: pd.DataFrame) -> pd.DataFrame:
-    """Keep only rows suitable for first-pass model training."""
+def normalized_lower_text(series: pd.Series) -> pd.Series:
+    """Normalize a text series for matching categories."""
+    return series.astype("string").str.strip().str.lower().str.replace(
+        r"\s+", " ", regex=True
+    )
+
+
+def filter_residential_model_ready_data(
+    cleaned_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Filter cleaned data to residential-style rows for price prediction.
+
+    The full cleaned dataset remains available for BI. The model-ready dataset
+    is narrower because the first ML model is focused on residential property
+    price prediction. Rows are included when they have valid target/feature
+    values, pass the data quality checks, and look residential by usage,
+    property type, and property subtype.
+    """
+    usage_type = normalized_lower_text(cleaned_df["usage_type"])
+    property_type = normalized_lower_text(cleaned_df["property_type"])
+    property_sub_type = normalized_lower_text(cleaned_df["property_sub_type"])
+
+    residential_usage = (usage_type == RESIDENTIAL_USAGE_TYPE).fillna(False)
+    unit_property_type = (property_type == RESIDENTIAL_PROPERTY_TYPE).fillna(False)
+    residential_subtype = property_sub_type.isin(RESIDENTIAL_PROPERTY_SUB_TYPES)
+
     model_ready_mask = (
         cleaned_df["price_per_sqft"].notna()
+        & (cleaned_df["price_per_sqft"] > 0)
+        & cleaned_df["actual_area_sqft"].notna()
+        & (cleaned_df["actual_area_sqft"] > 0)
+        & cleaned_df["transaction_value_aed"].notna()
+        & (cleaned_df["transaction_value_aed"] > 0)
         & cleaned_df["area"].notna()
-        & cleaned_df["property_type"].notna()
+        & cleaned_df["property_sub_type"].notna()
         & (cleaned_df["data_quality_flag"] == "ok")
+        & (cleaned_df["usage_type"].isna() | residential_usage)
+        & (cleaned_df["property_type"].isna() | unit_property_type)
+        & residential_subtype
     )
-    return cleaned_df.loc[model_ready_mask].copy()
+
+    model_ready = cleaned_df.loc[model_ready_mask].copy()
+    excluded = cleaned_df.loc[~model_ready_mask].copy()
+    return model_ready, excluded
+
+
+def make_model_ready_dataset(cleaned_df: pd.DataFrame) -> pd.DataFrame:
+    """Backward-compatible wrapper for the residential model-ready filter."""
+    model_ready, _ = filter_residential_model_ready_data(cleaned_df)
+    return model_ready
 
 
 def series_summary(series: pd.Series) -> dict[str, float | int | None]:
@@ -414,18 +472,88 @@ def write_text_summary(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def counts_for_report(series: pd.Series) -> dict[str, int]:
+    """Return sorted value counts with missing labels for JSON/text reports."""
+    counts = series.fillna("Missing").value_counts(dropna=False).sort_index()
+    return {str(key): int(value) for key, value in counts.items()}
+
+
+def build_residential_filter_report(
+    cleaned_df: pd.DataFrame,
+    model_ready_df: pd.DataFrame,
+    excluded_df: pd.DataFrame,
+) -> dict[str, Any]:
+    """Build a report explaining the residential model-ready split."""
+    return {
+        "total_cleaned_rows": int(len(cleaned_df)),
+        "residential_model_ready_rows": int(len(model_ready_df)),
+        "excluded_rows": int(len(excluded_df)),
+        "included_property_sub_types": counts_for_report(
+            model_ready_df["property_sub_type"]
+        ),
+        "excluded_property_sub_types": counts_for_report(
+            excluded_df["property_sub_type"]
+        ),
+        "included_usage_types": counts_for_report(model_ready_df["usage_type"]),
+        "excluded_usage_types": counts_for_report(excluded_df["usage_type"]),
+    }
+
+
+def write_residential_filter_summary(report: dict[str, Any]) -> str:
+    """Create a readable residential filter summary."""
+    lines = [
+        "Residential Model-Ready Filter Summary",
+        "=" * 52,
+        f"Total cleaned rows: {report['total_cleaned_rows']}",
+        f"Residential model-ready rows: {report['residential_model_ready_rows']}",
+        f"Excluded rows: {report['excluded_rows']}",
+        "",
+        "Included property sub-types:",
+    ]
+
+    for subtype, count in report["included_property_sub_types"].items():
+        lines.append(f"- {subtype}: {count}")
+
+    lines.append("")
+    lines.append("Excluded property sub-types:")
+    for subtype, count in report["excluded_property_sub_types"].items():
+        lines.append(f"- {subtype}: {count}")
+
+    lines.append("")
+    lines.append("Included usage types:")
+    for usage_type, count in report["included_usage_types"].items():
+        lines.append(f"- {usage_type}: {count}")
+
+    lines.append("")
+    lines.append("Excluded usage types:")
+    for usage_type, count in report["excluded_usage_types"].items():
+        lines.append(f"- {usage_type}: {count}")
+
+    return "\n".join(lines) + "\n"
+
+
 def save_outputs(
     cleaned_df: pd.DataFrame,
     model_ready_df: pd.DataFrame,
+    excluded_df: pd.DataFrame,
     report: dict[str, Any],
+    residential_filter_report: dict[str, Any],
 ) -> None:
     """Save cleaned CSVs and cleaning reports to data/processed."""
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     cleaned_df.to_csv(CLEANED_FILE, index=False)
     model_ready_df.to_csv(MODEL_READY_FILE, index=False)
+    excluded_df.to_csv(EXCLUDED_NON_RESIDENTIAL_FILE, index=False)
 
     REPORT_JSON_FILE.write_text(json.dumps(report, indent=2), encoding="utf-8")
     REPORT_TEXT_FILE.write_text(write_text_summary(report), encoding="utf-8")
+    RESIDENTIAL_FILTER_REPORT_JSON_FILE.write_text(
+        json.dumps(residential_filter_report, indent=2), encoding="utf-8"
+    )
+    RESIDENTIAL_FILTER_REPORT_TEXT_FILE.write_text(
+        write_residential_filter_summary(residential_filter_report),
+        encoding="utf-8",
+    )
 
 
 def run_validation_checks(
@@ -464,7 +592,9 @@ def run_validation_checks(
     return checks
 
 
-def clean_transactions(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
+def clean_transactions(
+    raw_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, Any], dict[str, Any]]:
     """Run the full cleaning process on an in-memory raw dataframe."""
     standardized = standardize_columns(raw_df)
     validate_expected_columns(standardized)
@@ -475,18 +605,29 @@ def clean_transactions(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
 
     filtered, removal_counts = remove_invalid_and_duplicate_rows(prepared)
     cleaned = create_derived_features(filtered)
-    model_ready = make_model_ready_dataset(cleaned)
+    model_ready, excluded = filter_residential_model_ready_data(cleaned)
     report = build_cleaning_report(raw_df, prepared, cleaned, removal_counts)
+    residential_filter_report = build_residential_filter_report(
+        cleaned, model_ready, excluded
+    )
 
-    return cleaned, model_ready, report
+    return cleaned, model_ready, excluded, report, residential_filter_report
 
 
 def main() -> int:
     """Command-line entrypoint."""
     print(f"Reading raw CSV: {RAW_FILE}")
     raw_df = load_raw_data()
-    cleaned_df, model_ready_df, report = clean_transactions(raw_df)
-    save_outputs(cleaned_df, model_ready_df, report)
+    cleaned_df, model_ready_df, excluded_df, report, residential_filter_report = (
+        clean_transactions(raw_df)
+    )
+    save_outputs(
+        cleaned_df,
+        model_ready_df,
+        excluded_df,
+        report,
+        residential_filter_report,
+    )
 
     print("\nCleaning complete")
     print("-" * 52)
@@ -497,10 +638,28 @@ def main() -> int:
     print(f"Duplicate transaction IDs found: {report['duplicate_transaction_ids_found']}")
     print(f"Low price_per_sqft review rows: {report['flagged_low_price_per_sqft_rows']}")
     print(f"High price_per_sqft review rows: {report['flagged_high_price_per_sqft_rows']}")
+
+    print("\nResidential model-ready filtering")
+    print("-" * 52)
+    print(f"Total cleaned rows: {residential_filter_report['total_cleaned_rows']}")
+    print(
+        "Residential model-ready rows: "
+        f"{residential_filter_report['residential_model_ready_rows']}"
+    )
+    print(f"Excluded rows: {residential_filter_report['excluded_rows']}")
+    print("Included property sub-types:")
+    for subtype, count in residential_filter_report[
+        "included_property_sub_types"
+    ].items():
+        print(f"- {subtype}: {count}")
+
     print(f"Saved cleaned dataset: {CLEANED_FILE}")
     print(f"Saved model-ready dataset: {MODEL_READY_FILE}")
+    print(f"Saved excluded non-residential dataset: {EXCLUDED_NON_RESIDENTIAL_FILE}")
     print(f"Saved JSON report: {REPORT_JSON_FILE}")
     print(f"Saved text summary: {REPORT_TEXT_FILE}")
+    print(f"Saved residential filter JSON report: {RESIDENTIAL_FILTER_REPORT_JSON_FILE}")
+    print(f"Saved residential filter text summary: {RESIDENTIAL_FILTER_REPORT_TEXT_FILE}")
 
     checks = run_validation_checks(cleaned_df, report["raw_row_count"])
 
@@ -514,4 +673,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-

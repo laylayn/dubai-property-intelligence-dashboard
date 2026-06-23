@@ -1,0 +1,12 @@
+Training Outlier Filter Summary
+====================================================
+Rows before filtering: 44780
+Rows after filtering: 43886
+Rows removed: 894
+Global thresholds:
+- Low: 619.3542
+- High: 4,804.8620
+
+Removed rows by property_sub_type:
+- Flat: 880
+- Hotel Apartment: 14

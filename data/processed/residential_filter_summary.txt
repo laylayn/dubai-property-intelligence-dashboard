@@ -1,0 +1,25 @@
+Residential Model-Ready Filter Summary
+====================================================
+Total cleaned rows: 59579
+Residential model-ready rows: 55975
+Excluded rows: 3604
+
+Included property sub-types:
+- Flat: 55175
+- Hotel Apartment: 800
+
+Excluded property sub-types:
+- Flat: 169
+- Hotel Rooms: 483
+- Office: 2237
+- Shop: 699
+- Show Rooms: 7
+- Stacked Townhouses: 3
+- Warehouse: 5
+- Workshop: 1
+
+Included usage types:
+- Residential: 55975
+
+Excluded usage types:
+- Residential: 3604
