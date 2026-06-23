@@ -1,0 +1,12 @@
+pandas
+numpy
+matplotlib
+scikit-learn
+lightgbm
+sqlalchemy
+psycopg2-binary
+jupyter
+notebook
+python-dotenv
+joblib
+

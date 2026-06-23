@@ -1,0 +1,28 @@
+# Environment and local config
+.env
+.env.*
+!.env.example
+.DS_Store
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw and processed data
+data/raw/*.csv
+data/raw/*.CSV
+data/processed/*.csv
+data/processed/*.CSV
+data/model_outputs/*.csv
+
+# Model artifacts
+models/*.pkl
+models/*.joblib
+
+# Generated dashboard binary
+dashboard/*.pbix
+
