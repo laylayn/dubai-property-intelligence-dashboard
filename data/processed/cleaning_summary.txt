@@ -1,0 +1,42 @@
+Dubai Property Transactions Cleaning Summary
+====================================================
+Raw rows: 59588
+Cleaned rows: 59579
+Rows removed: 9
+Exact duplicate rows removed: 0
+Duplicate transaction IDs found: 9
+Invalid rows removed: 0
+Date range: 2026-01-01 to 2026-05-30
+
+Quality flags:
+- Low price per sqft review rows: 142
+- High price per sqft review rows: 38
+
+Summary statistics:
+- transaction_value_aed:
+  count: 59,579.00
+  mean: 2,199,921.51
+  std: 4,581,415.62
+  min: 2,312.38
+  25%: 853,538.00
+  50%: 1,379,000.00
+  75%: 2,316,903.50
+  max: 422,000,000.00
+- actual_area_sqft:
+  count: 59,579.00
+  mean: 961.10
+  std: 811.85
+  min: 70.50
+  25%: 523.77
+  50%: 801.59
+  75%: 1,160.29
+  max: 51,957.78
+- price_per_sqft:
+  count: 59,579.00
+  mean: 2,054.50
+  std: 1,380.55
+  min: 3.08
+  25%: 1,389.63
+  50%: 1,762.16
+  75%: 2,495.59
+  max: 205,129.45

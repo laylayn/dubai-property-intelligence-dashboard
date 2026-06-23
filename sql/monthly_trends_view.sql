@@ -1,20 +1,24 @@
--- Monthly transaction trends by area and property type.
+-- Step 4: Monthly trend BI view.
 
 CREATE OR REPLACE VIEW monthly_trends_view AS
 SELECT
-    DATE_TRUNC('month', transaction_date)::date AS transaction_month,
-    area_name,
-    property_type,
+    DATE_TRUNC('month', date)::date AS month_start_date,
+    transaction_year,
+    transaction_month,
     COUNT(*) AS transaction_count,
-    SUM(price_aed) AS total_sales_aed,
-    AVG(price_aed) AS avg_price_aed,
-    percentile_cont(0.5) WITHIN GROUP (ORDER BY price_aed) AS median_price_aed,
-    AVG(price_per_sqft) AS avg_price_per_sqft
+    percentile_cont(0.5) WITHIN GROUP (ORDER BY transaction_value_aed)
+        AS median_transaction_value_aed,
+    percentile_cont(0.5) WITHIN GROUP (ORDER BY price_per_sqft)
+        AS median_price_per_sqft,
+    AVG(price_per_sqft) AS avg_price_per_sqft,
+    SUM(transaction_value_aed) AS total_transaction_value_aed,
+    AVG(actual_area_sqft) AS avg_size_sqft
 FROM real_estate_transactions
-WHERE transaction_date IS NOT NULL
-  AND price_aed IS NOT NULL
+WHERE date IS NOT NULL
+  AND transaction_value_aed IS NOT NULL
+  AND price_per_sqft IS NOT NULL
 GROUP BY
-    DATE_TRUNC('month', transaction_date)::date,
-    area_name,
-    property_type;
+    DATE_TRUNC('month', date)::date,
+    transaction_year,
+    transaction_month;
 

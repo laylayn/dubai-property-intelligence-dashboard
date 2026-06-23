@@ -9,4 +9,4 @@ jupyter
 notebook
 python-dotenv
 joblib
-
+pytest

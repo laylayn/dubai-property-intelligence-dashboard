@@ -1,40 +1,76 @@
--- Flag outlier properties by price per square foot within each area/property type.
--- Uses mean +/- 3 standard deviations as a starter rule.
+-- Step 4: Price-per-square-foot outlier view using median and IQR.
+-- Outliers are compared against similar transactions in the same area
+-- and property_type.
 
 CREATE OR REPLACE VIEW outlier_properties_view AS
-WITH price_stats AS (
+WITH price_distribution AS (
     SELECT
-        area_name,
+        area,
         property_type,
-        AVG(price_per_sqft) AS avg_price_per_sqft,
-        STDDEV(price_per_sqft) AS stddev_price_per_sqft
+        percentile_cont(0.5) WITHIN GROUP (ORDER BY price_per_sqft)
+            AS area_property_median_price_per_sqft,
+        percentile_cont(0.25) WITHIN GROUP (ORDER BY price_per_sqft)
+            AS q1_price_per_sqft,
+        percentile_cont(0.75) WITHIN GROUP (ORDER BY price_per_sqft)
+            AS q3_price_per_sqft
     FROM real_estate_transactions
-    WHERE price_per_sqft IS NOT NULL
-      AND area_name IS NOT NULL
+    WHERE area IS NOT NULL
+      AND property_type IS NOT NULL
+      AND price_per_sqft IS NOT NULL
     GROUP BY
-        area_name,
+        area,
         property_type
+),
+outlier_bounds AS (
+    SELECT
+        area,
+        property_type,
+        area_property_median_price_per_sqft,
+        q1_price_per_sqft,
+        q3_price_per_sqft,
+        (q3_price_per_sqft - q1_price_per_sqft) AS iqr_price_per_sqft,
+        (q1_price_per_sqft - 1.5 * (q3_price_per_sqft - q1_price_per_sqft))
+            AS low_outlier_threshold,
+        (q3_price_per_sqft + 1.5 * (q3_price_per_sqft - q1_price_per_sqft))
+            AS high_outlier_threshold
+    FROM price_distribution
 )
 SELECT
     t.transaction_id,
-    t.transaction_date,
-    t.area_name,
+    t.date,
+    t.area,
     t.property_type,
-    t.bedrooms,
-    t.size_sqft,
-    t.price_aed,
+    t.property_sub_type,
+    t.project,
+    t.transaction_value_aed,
+    t.actual_area_sqft,
     t.price_per_sqft,
-    s.avg_price_per_sqft,
-    s.stddev_price_per_sqft,
+    b.area_property_median_price_per_sqft,
+    b.q1_price_per_sqft,
+    b.q3_price_per_sqft,
+    b.iqr_price_per_sqft,
     CASE
-        WHEN t.price_per_sqft > s.avg_price_per_sqft + (3 * s.stddev_price_per_sqft) THEN 'high_outlier'
-        WHEN t.price_per_sqft < s.avg_price_per_sqft - (3 * s.stddev_price_per_sqft) THEN 'low_outlier'
-        ELSE 'not_outlier'
-    END AS outlier_status
+        WHEN b.area_property_median_price_per_sqft IS NULL
+          OR b.area_property_median_price_per_sqft = 0 THEN NULL
+        ELSE
+            ((t.price_per_sqft - b.area_property_median_price_per_sqft)
+                / b.area_property_median_price_per_sqft) * 100
+    END AS deviation_from_median_pct,
+    CASE
+        WHEN t.price_per_sqft < b.low_outlier_threshold THEN 'low_outlier'
+        WHEN t.price_per_sqft > b.high_outlier_threshold THEN 'high_outlier'
+        ELSE 'normal'
+    END AS outlier_status,
+    CASE
+        WHEN t.price_per_sqft < b.low_outlier_threshold
+            THEN 'Price per sqft is much lower than similar properties in the same area and type'
+        WHEN t.price_per_sqft > b.high_outlier_threshold
+            THEN 'Price per sqft is much higher than similar properties in the same area and type'
+        ELSE 'Price per sqft is within the expected range for similar properties in the same area and type'
+    END AS outlier_reason
 FROM real_estate_transactions t
-JOIN price_stats s
-  ON t.area_name = s.area_name
- AND COALESCE(t.property_type, '') = COALESCE(s.property_type, '')
-WHERE t.price_per_sqft IS NOT NULL
-  AND s.stddev_price_per_sqft IS NOT NULL;
+JOIN outlier_bounds b
+  ON t.area = b.area
+ AND t.property_type = b.property_type
+WHERE t.price_per_sqft IS NOT NULL;
 
